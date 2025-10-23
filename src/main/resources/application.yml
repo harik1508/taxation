@@ -1,0 +1,24 @@
+spring:
+  # R2DBC (Reactive) configuration for the application
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/erp_taxation
+    username: postgres
+    # Change this to your local postgres password
+    password: Umesh@293
+
+  # Flyway (JDBC) configuration for database migrations
+  # Flyway uses traditional JDBC to run schema updates *before* the app starts
+  flyway:
+    url: jdbc:postgresql://localhost:5432/erp_taxation
+    user: postgres
+    password: Umesh@293
+
+server:
+  # FIX: Changed from 8080 to 8081
+  port: 8080
+  
+springdoc:
+  swagger-ui:
+    # Set the path for our API documentation
+    path: /swagger-ui/index.html
+

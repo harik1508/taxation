@@ -1,0 +1,568 @@
+openapi: 3.0.3
+info:
+  title: ERP Taxation & Compliance API
+  description: |
+    Reactive API for ERP Taxation & Compliance.
+    Provides endpoints for managing tax master data (tax rates, jurisdictions),
+    calculating taxes for transactions, generating and submitting tax returns,
+    and retrieving compliance reports.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:8080/api
+    description: Local development
+tags:
+  - name: TaxRates
+    description: CRUD operations for tax rate master data
+  - name: Jurisdictions
+    description: Tax jurisdiction master data (country/state/city/zips)
+  - name: TaxCalculation
+    description: Calculate taxes for a transaction or invoice
+  - name: Compliance
+    description: Generate and submit tax returns, get filing status
+  - name: Reports
+    description: Reporting endpoints (periodic summaries, ITC, liabilities)
+
+paths:
+  /v1/tax-rates:
+    post:
+      tags: [TaxRates]
+      summary: Create a tax rate
+      operationId: createTaxRate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxRateDto'
+      responses:
+        '201':
+          description: Tax Rate Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRateDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      security:
+        - bearerAuth: []
+    get:
+      tags: [TaxRates]
+      summary: List tax rates (paged)
+      operationId: getAllTaxRates
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: List of tax rates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedTaxRateResponse'
+      security:
+        - bearerAuth: []
+
+  /v1/tax-rates/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [TaxRates]
+      summary: Get a tax rate by id
+      operationId: getTaxRateById
+      responses:
+        '200':
+          description: Tax rate found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRateDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+    put:
+      tags: [TaxRates]
+      summary: Update tax rate by id
+      operationId: updateTaxRate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxRateDto'
+      responses:
+        '200':
+          description: Updated tax rate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRateDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+    delete:
+      tags: [TaxRates]
+      summary: Delete tax rate
+      operationId: deleteTaxRate
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+
+  /v1/jurisdictions:
+    post:
+      tags: [Jurisdictions]
+      summary: Create a jurisdiction
+      operationId: createJurisdiction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JurisdictionDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JurisdictionDto'
+      security:
+        - bearerAuth: []
+    get:
+      tags: [Jurisdictions]
+      summary: List jurisdictions
+      operationId: listJurisdictions
+      responses:
+        '200':
+          description: list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JurisdictionDto'
+      security:
+        - bearerAuth: []
+
+  /v1/jurisdictions/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [Jurisdictions]
+      summary: Get jurisdiction by id
+      operationId: getJurisdictionById
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JurisdictionDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+
+  /v1/tax-calculation:
+    post:
+      tags: [TaxCalculation]
+      summary: Calculate tax for a transaction
+      operationId: calculateTax
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxCalculationRequestDto'
+      responses:
+        '200':
+          description: Tax calculation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxCalculationResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      security:
+        - bearerAuth: []
+
+  /v1/compliance/returns:
+    post:
+      tags: [Compliance]
+      summary: Generate a tax return payload for a period (draft)
+      operationId: generateReturn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxReturnRequest'
+      responses:
+        '201':
+          description: Return payload generated (draft)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxReturnDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      security:
+        - bearerAuth: []
+  /v1/compliance/returns/{returnId}:
+    parameters:
+      - in: path
+        name: returnId
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [Compliance]
+      summary: Get a generated return
+      operationId: getReturnById
+      responses:
+        '200':
+          description: Return found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxReturnDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+    post:
+      tags: [Compliance]
+      summary: Submit a generated return to authority
+      operationId: submitReturn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                submissionMode:
+                  type: string
+                  enum: [ELECTRONIC, MANUAL]
+      responses:
+        '202':
+          description: Submission accepted (async processing)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      security:
+        - bearerAuth: []
+
+  /v1/reports/itc:
+    get:
+      tags: [Reports]
+      summary: Get Input Tax Credit (ITC) summary for a period
+      operationId: getItcSummary
+      parameters:
+        - in: query
+          name: periodStart
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: periodEnd
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: ITC summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItcSummary'
+      security:
+        - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+
+    # ------------------------
+    # Master DTOs
+    # ------------------------
+    TaxRateDto:
+      type: object
+      description: Tax rate master information
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+        rate:
+          type: number
+          format: double
+          description: Percentage value, e.g. 18.0
+        type:
+          type: string
+          enum: [GST, CGST, SGST, IGST, VAT, SALES_TAX, CUSTOMS]
+        description:
+          type: string
+      required:
+        - name
+        - rate
+        - type
+
+    JurisdictionDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        country:
+          type: string
+        state:
+          type: string
+        city:
+          type: string
+        postalCodes:
+          type: array
+          items:
+            type: string
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+
+    # ------------------------
+    # Calculation DTOs
+    # ------------------------
+    TaxCalculationRequestDto:
+      type: object
+      properties:
+        transactionDate:
+          type: string
+          format: date-time
+        sellerJurisdictionId:
+          type: integer
+          format: int64
+        buyerJurisdictionId:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxCalculationItem'
+      required:
+        - items
+
+    TaxCalculationItem:
+      type: object
+      properties:
+        description:
+          type: string
+        hsn:
+          type: string
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+          format: double
+        taxRateIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+
+    TaxCalculationResponseDto:
+      type: object
+      properties:
+        originalAmount:
+          type: number
+          format: double
+        totalTaxAmount:
+          type: number
+          format: double
+        finalAmount:
+          type: number
+          format: double
+        taxDetails:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxDetail'
+
+    TaxDetail:
+      type: object
+      properties:
+        taxRateId:
+          type: integer
+          format: int64
+        taxRateName:
+          type: string
+        taxAmount:
+          type: number
+          format: double
+        taxableValue:
+          type: number
+          format: double
+
+    # ------------------------
+    # Compliance DTOs
+    # ------------------------
+    TaxReturnRequest:
+      type: object
+      properties:
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        jurisdictionId:
+          type: integer
+          format: int64
+        includeDraft:
+          type: boolean
+      required:
+        - periodStart
+        - periodEnd
+        - jurisdictionId
+
+    TaxReturnDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        jurisdictionId:
+          type: integer
+          format: int64
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        generatedAt:
+          type: string
+          format: date-time
+        payload:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum: [DRAFT, GENERATED, SUBMITTED, ACCEPTED, REJECTED]
+
+    SubmitResponse:
+      type: object
+      properties:
+        submissionId:
+          type: string
+        status:
+          type: string
+        message:
+          type: string
+
+    ItcSummary:
+      type: object
+      properties:
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        inputTaxTotal:
+          type: number
+          format: double
+        outputTaxTotal:
+          type: number
+          format: double
+        netPayable:
+          type: number
+          format: double
+
+    # ------------------------
+    # Common
+    # ------------------------
+    ErrorResponse:
+      type: object
+      required:
+        - errorCode
+        - message
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        errorCode:
+          type: string
+        message:
+          type: string
+        details:
+          type: string
+
+    PagedTaxRateResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxRateDto'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
